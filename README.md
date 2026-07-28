@@ -38,20 +38,21 @@ table below), and restart Hermes.
 |----------|-------|--------|----------|--------|
 | `copilot-acp` | this repo (core also bundles it) | `copilot --acp --stdio` | GitHub Copilot CLI + `copilot login` | Maintained in Hermes core; copy here for older installs |
 | `claude-acp` | this repo | `claude-agent-acp` (falls back to `claude-code-acp`) | `npm i -g @agentclientprotocol/claude-agent-acp` + Claude Code login (or `ANTHROPIC_API_KEY`) | **E2E verified** — real gateway traffic, MCP tool calls, approval-policy bridging |
-| `codex-acp` | this repo | `codex-acp` | `npm i -g @zed-industries/codex-acp` + Codex CLI login (or `OPENAI_API_KEY`) | Reaches `session/new`, authenticates — not yet exercised with tool calls end-to-end |
+| `codex-acp` | this repo | `codex-acp` | `npm i -g @zed-industries/codex-acp` + Codex CLI login (or `OPENAI_API_KEY`) | **E2E verified** — basic turns, Hermes `<tool_call>` emulation (side-effect-verified), wire-verified `session/request_permission` through the approval bridge. Note: adapter 0.16.0's embedded core rejects newer default models; pin one via `HERMES_ACP_CODEX_ARGS='-c model=gpt-5.5'` if prompts fail with `Internal error` |
+| `cursor-acp` | this repo | `cursor-agent acp` | [Cursor CLI](https://cursor.com/docs/cli/acp) (`curl https://cursor.com/install -fsS \| bash`) + `cursor-agent login` | **E2E verified** — basic turns; runs tools agent-side with a wire-verified `session/request_permission` round-trip through the approval bridge (prefers its own tools over Hermes `<tool_call>` emulation) |
+| `gemini-acp` | this repo | `gemini --experimental-acp` | `npm i -g @google/gemini-cli` + `GEMINI_API_KEY` (AI Studio) | **E2E verified with `GEMINI_API_KEY`** — basic turns, Hermes `<tool_call>` emulation (side-effect-verified), wire-verified `session/request_permission` through the approval bridge. Individual Google OAuth is **dead upstream** as of 2026-07-28 (existing credentials and new sign-ins both rejected — "Gemini Code Assist for individuals" sunset, → antigravity.google). Gotcha: the CLI ignores `GEMINI_API_KEY` while `~/.gemini/settings.json` still has `security.auth.selectedType: "oauth-personal"`; set it to `"gemini-api-key"` |
+| `qwen-acp` | this repo | `qwen --experimental-acp` | `npm i -g @qwen-code/qwen-code` + Qwen login | Registers cleanly (smoke test); not yet exercised against a live adapter |
 
 ## Wanted
 
 Not yet in this repo — contributions welcome (see `CONTRIBUTING.md`):
 
-- Gemini CLI (`gemini --experimental-acp`)
-- Qwen Code (`qwen --experimental-acp`)
-- Cursor, Kiro, KiloCode, OpenCode, Kimi, Cline, Amp, Droid, iFlow
+- Kiro, KiloCode, OpenCode, Kimi, Cline, Amp, Droid, iFlow
 
-`gemini-acp` and `qwen-acp` were dropped from the core PR because they'd
-never been exercised against a live adapter — if you run one of these
-day-to-day, a validated plugin (see the `claude-acp` entry for the bar) is
-the fastest path to getting it supported.
+If you run one of these day-to-day, a validated plugin (see the
+`claude-acp` entry for the bar) is the fastest path to getting it
+supported. Live validation of `qwen-acp` (needs a Qwen login) is also
+welcome.
 
 ## Usage
 
