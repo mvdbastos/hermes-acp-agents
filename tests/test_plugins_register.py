@@ -18,6 +18,12 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROVIDERS_DIR = REPO_ROOT / "providers"
 
+NEW_VENDOR_DOCUMENTED_LAUNCH = {
+    "gemini": ("gemini", ("--acp",), "google"),
+    "kimi": ("kimi", ("acp",), "kimi"),
+    "qwen": ("qwen", ("--acp",), "qwen"),
+}
+
 
 def _hermes_agent_on_path() -> bool:
     hermes_path = os.environ.get("HERMES_AGENT_PATH", "").strip()
@@ -25,6 +31,7 @@ def _hermes_agent_on_path() -> bool:
         sys.path.insert(0, hermes_path)
     try:
         import providers  # noqa: F401
+
         return True
     except ImportError:
         return False
@@ -49,7 +56,9 @@ def test_plugin_registers_provider_and_agent(plugin_dir):
     agent_name = name.removesuffix("-acp")
 
     module_name = f"_hermes_acp_agents_test_{agent_name}"
-    spec = importlib.util.spec_from_file_location(module_name, plugin_dir / "__init__.py")
+    spec = importlib.util.spec_from_file_location(
+        module_name, plugin_dir / "__init__.py"
+    )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
@@ -63,8 +72,30 @@ def test_plugin_registers_provider_and_agent(plugin_dir):
     assert profile.auth_type == "external_process"
     assert profile.base_url == f"acp://{agent_name}"
 
-    assert agent_name in ACP_AGENT_REGISTRY, f"{agent_name} did not call register_acp_agent()"
+    assert agent_name in ACP_AGENT_REGISTRY, (
+        f"{agent_name} did not call register_acp_agent()"
+    )
     entry = get_agent_entry(agent_name)
     assert entry and entry.command
     assert entry.display_name
     assert entry.install_hint
+
+    if agent_name in NEW_VENDOR_DOCUMENTED_LAUNCH:
+        expected_command, expected_args, expected_group = NEW_VENDOR_DOCUMENTED_LAUNCH[
+            agent_name
+        ]
+        assert entry.command == expected_command
+        assert tuple(entry.args) == expected_args
+        assert profile.picker_group == expected_group
+        assert profile.api_mode == "chat_completions"
+        assert profile.fallback_models == (name,)
+
+        # Authentication stays inside the vendor CLI. New external-process
+        # profiles may declare a non-secret base-URL override, but never a
+        # token/key variable.
+        assert all(var.endswith("_ACP_BASE_URL") for var in profile.env_vars)
+        assert profile.fetch_models() is None
+
+        manifest = (plugin_dir / "plugin.yaml").read_text(encoding="utf-8")
+        assert "kind: model-provider" in manifest
+        assert f"name: {name}-provider" in manifest

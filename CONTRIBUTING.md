@@ -5,9 +5,14 @@ Hermes core.
 
 1. **Confirm the agent has an official ACP adapter.** Hermes only drives
    vendor CLIs through documented ACP interfaces (see the compliance
-   discussion in [hermes-agent#3660](https://github.com/NousResearch/hermes-agent/issues/3660)) —
+   discussion in [hermes-agent#3660](https://github.com/NousResearch/hermes-agent/pull/3660)) —
    not raw subprocess scraping. If the vendor doesn't publish one, this isn't
    the place for it.
+
+   The adapter must leave authentication inside the vendor CLI. Contributions
+   that read cookies or credential stores, export/replay OAuth tokens, call
+   undocumented consumer endpoints, spoof product identity, or bypass billing
+   and quota enforcement will not be accepted.
 
 2. **Create `providers/<name>-acp/`:**
 

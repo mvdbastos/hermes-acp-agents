@@ -1,0 +1,5 @@
+name: kimi-acp-provider
+kind: model-provider
+version: 1.0.0
+description: Moonshot AI Kimi Code CLI via its official ACP subprocess mode
+author: hermes-acp-agents contributors
