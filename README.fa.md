@@ -2,44 +2,76 @@
 
 [English](README.md)
 
-این مخزن، افزونه‌های مستقل backend برای Hermes Agent را نگه می‌دارد تا
-Hermes بتواند فقط از مسیر رسمی ACP با CLIهای مدل‌ها ارتباط بگیرد. خود CLI
-ورود، نگهداری اعتبارنامه و درخواست مدل را انجام می‌دهد؛ افزونه به کوکی، فایل
-اعتبارنامه یا توکن OAuth دست نمی‌زند.
+این مخزن مجموعه‌ای مستقل و غیررسمی از افزونه‌های model-provider برای
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) است. ارتباط فقط
+از مسیر مستند ACP روی stdin/stdout انجام می‌شود. ورود، نگهداری اعتبارنامه،
+سیاست حساب و ارسال درخواست مدل همگی بر عهدهٔ CLI رسمی یا adapter مستند همان
+سرویس باقی می‌مانند.
 
-## وضعیت سازگاری
+افزونه‌ها کوکی مرورگر یا فایل اعتبارنامه را نمی‌خوانند، توکن OAuth را منتقل
+نمی‌کنند و محدودیت اشتراک، پرداخت، سهمیه یا منطقه را دور نمی‌زنند.
 
-> **مهم:** تا تاریخ ۱ سپتامبر ۲۰۲۶، شاخهٔ `main` رسمی Hermes در commit
-> `21b2095d` هنوز `agent/acp_agent_registry.py` را ندارد. زیرساخت عمومی ACP در
-> PR باز [#68222](https://github.com/NousResearch/hermes-agent/pull/68222) است.
-> بنابراین این افزونه‌ها روی همان PR از نظر ثبت provider و فرمان اجرا تست
-> شده‌اند، اما تا زمان ادغام آن seam روی نسخهٔ عادی `main` بارگذاری نمی‌شوند.
+## سازگاری
 
-## عامل‌های موجود
+نسخهٔ ۲ بر seam رسمی افزونهٔ مستقل که اکنون روی `main` رسمی Hermes وجود دارد
+و در
+[Hermes Agent #101456](https://github.com/NousResearch/hermes-agent/pull/101456)
+مستند شده تکیه دارد:
 
-| Provider | فرمان رسمی/مستند | روش ورود | سطح آزمون |
+- متد `ProviderProfile.create_client()` کلاینت ACP را می‌سازد؛
+- مقدار `auth_type="external_process"` مسیر subprocess را فعال می‌کند؛
+- فرمان و آرگومان‌ها در خود profile تعریف می‌شوند؛
+- افزونه از مسیر `$HERMES_HOME/plugins/model-providers/` بدون patch هسته کشف
+  می‌شود.
+
+این نسخه دیگر به PR بسته‌شدهٔ
+[#68222](https://github.com/NousResearch/hermes-agent/pull/68222) وابسته نیست.
+Hermes باید دست‌کم commitهای `1131b2285` و `1bd0b8ed4` را داشته باشد. تا زمانی
+که انتشار رسمی شامل این commitها شناسایی نشده، در این مستند شمارهٔ نسخه‌ای
+ادعا نمی‌شود.
+
+## providerهای موجود
+
+| Provider | فرمان | مالک احراز هویت | سطح تأیید |
 |---|---|---|---|
-| `copilot-acp` | `copilot --acp --stdio` | ورود GitHub Copilot CLI | در هستهٔ Hermes نگهداری می‌شود |
-| `claude-acp` | `claude-agent-acp` | ورود Claude Code یا API key | آزمون E2E اعلام‌شده در مخزن اصلی افزونه |
-| `codex-acp` | `codex-acp` | ورود Codex CLI یا API key | تا `session/new` و احراز هویت؛ ابزارها هنوز E2E نشده‌اند |
-| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | ورود رسمی Gemini CLI | ثبت افزونه تست شده؛ وجود flag پایدار روی Gemini CLI 0.56.0 تأیید شده؛ inference E2E ادعا نمی‌شود |
-| `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | `qwen auth` | ثبت افزونه و قرارداد فرمان تست شده؛ E2E زنده ادعا نمی‌شود |
-| `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | `kimi login` با device code | ثبت افزونه و قرارداد فرمان تست شده؛ E2E زنده ادعا نمی‌شود |
+| `claude-acp` | `claude-agent-acp` | Claude Code / adapter | کشف افزونه، resolution و ساخت client روی main فعلی پاس است؛ ادعای E2E قبلی در این تغییر دوباره اجرا نشده |
+| `codex-acp` | `codex-acp` | Codex CLI / adapter | integration محلی پاس است؛ E2E کامل ابزارها ادعا نمی‌شود |
+| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
+| `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | Qwen Code | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
+| `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
+| `copilot-acp` | `copilot --acp --stdio` | GitHub Copilot CLI | فقط نسخهٔ مرجع؛ Hermes فعلی این provider را در هسته دارد |
 
-در این شاخه، کد یا وضعیت آزمون Claude، Codex و Copilot تغییر یا دوباره‌آزمایی
-نشده است؛ توضیح آن سه مورد همان وضعیت اعلام‌شده در upstream است.
+برای DeepSeek، Grok/xAI، مدل‌های محلی Qwen/DeepSeek، LM Studio و OpenCode
+Free مسیر بومی Hermes مناسب‌تر است. Pi اضافه نشده، چون integration رسمی و
+مستند ACP/API برای توسعه‌دهنده تأیید نشد.
 
 ## نصب
 
-پس از در دسترس بودن Hermes سازگار با #68222:
+Linux و macOS:
 
 ```bash
-git clone https://github.com/mvdbastos/hermes-acp-agents
+git clone https://github.com/mvdbastos/hermes-acp-agents.git
 cd hermes-acp-agents
 ./install.sh
 ```
 
-سپس CLI رسمی موردنظر را نصب و با همان CLI وارد شوید. نمونه:
+PowerShell:
+
+```powershell
+git clone https://github.com/mvdbastos/hermes-acp-agents.git
+Set-Location hermes-acp-agents
+./install.ps1
+```
+
+نصب‌کننده به‌طور پیش‌فرض `copilot-acp` را کپی نمی‌کند، چون Hermes آن را دارد.
+مقصد موجود نیز هرگز overwrite نمی‌شود. پس از نصب Hermes را restart و کشف
+افزونه‌ها را بررسی کنید:
+
+```bash
+hermes doctor
+```
+
+CLI رسمی هر سرویس باید جداگانه نصب و در همان CLI وارد حساب شود. نمونه:
 
 ```bash
 npm install -g @google/gemini-cli
@@ -48,46 +80,58 @@ gemini
 npm install -g @qwen-code/qwen-code@latest
 qwen auth
 
-# نصب Kimi Code از مستندات رسمی code.kimi.com
+# Kimi Code CLI را طبق https://code.kimi.com/ نصب کنید، سپس:
 kimi login
 ```
 
-انتخاب provider در Hermes:
+استفاده:
+
+```bash
+hermes --provider gemini-acp --model gemini-acp -z "سلام"
+```
+
+یا در تنظیمات:
 
 ```yaml
 model:
-  provider: "gemini-acp"
-  default: "gemini-acp"
+  provider: gemini-acp
+  default: gemini-acp
 ```
 
-برای Qwen یا Kimi نام‌های `qwen-acp` و `kimi-acp` را جایگزین کنید.
+## override فرمان‌ها
 
-## مرز امنیتی و حقوقی
+| Provider | فرمان | آرگومان |
+|---|---|---|
+| Claude | `HERMES_CLAUDE_ACP_COMMAND` | `HERMES_CLAUDE_ACP_ARGS` |
+| Codex | `HERMES_CODEX_ACP_COMMAND` | `HERMES_CODEX_ACP_ARGS` |
+| Gemini | `HERMES_GEMINI_ACP_COMMAND` | `HERMES_GEMINI_ACP_ARGS` |
+| Kimi | `HERMES_KIMI_ACP_COMMAND` | `HERMES_KIMI_ACP_ARGS` |
+| Qwen | `HERMES_QWEN_ACP_COMMAND` | `HERMES_QWEN_ACP_ARGS` |
 
-فقط integration مستند ACP/CLI پذیرفته می‌شود. موارد زیر عمداً ممنوع و خارج
-از این مخزن هستند:
-
-- استخراج کوکی یا session مرورگر و خودکارسازی وب مصرف‌کننده؛
-- خواندن اعتبارنامهٔ یک برنامه و تزریق یا replay توکن آن در برنامه‌ای دیگر؛
-- استفاده از endpoint خصوصی یا پروتکل مهندسی معکوس‌شده؛
-- جعل header یا هویت محصول برای تغییر مسیر صورتحساب؛
-- دورزدن پرداخت، سهمیه، محدودیت منطقه‌ای یا شرایط استفاده.
-
-این افزونه‌ها هیچ پلن رایگان یا اشتراکی را گسترش نمی‌دهند و محدودیت‌های حساب
-همچنان اعمال می‌شود. برای DeepSeek، Grok/xAI، مدل‌های محلی Qwen/DeepSeek،
-LM Studio و OpenCode Free از providerهای بومی خود Hermes استفاده کنید. Pi
-در این فهرست نیست، چون integration رسمی و مستند ACP/API برای توسعه‌دهنده
-تأیید نشد.
+اعتبارنامه یا توکن را داخل این متغیرها قرار ندهید.
 
 ## آزمون
 
-تا پیش از ادغام #68222، مسیر checkout همان PR را بدهید:
-
 ```bash
-HERMES_AGENT_PATH=/path/to/hermes-agent-pr-68222 \
-  PYTHONDONTWRITEBYTECODE=1 \
-  python -m pytest -q
+HERMES_AGENT_PATH=/path/to/hermes-agent \
+PYTHONDONTWRITEBYTECODE=1 \
+python -m pytest -q
 ```
 
-آزمون‌ها ثبت provider، ثبت ACP agent، فرمان و آرگومان رسمی، گروه نمایش در
-Hermes و نبود متغیر محیطی توکن در profileهای subprocess را بررسی می‌کنند.
+تست‌ها manifest، profile، کشف out-of-tree، resolution فرمان، ساخت client،
+قرارداد دقیق آرگومان‌ها، نبود فیلدهای secret و پاک‌بودن مخزن را بررسی می‌کنند.
+موفقیت تست mock یا registration به‌عنوان inference زنده گزارش نمی‌شود.
+
+## مرز امنیتی و حقوقی
+
+موارد زیر پذیرفته نمی‌شوند:
+
+- استخراج cookie یا session و خودکارسازی وب مصرف‌کننده؛
+- خواندن یا replay اعتبارنامه و توکن سرویس‌ها؛
+- endpoint خصوصی یا پروتکل مهندسی معکوس‌شده؛
+- جعل هویت یا header برای تغییر دسته‌بندی صورتحساب؛
+- دورزدن پرداخت، سهمیه، اشتراک یا محدودیت منطقه‌ای.
+
+## مجوز
+
+MIT؛ فایل [LICENSE](LICENSE) را ببینید.

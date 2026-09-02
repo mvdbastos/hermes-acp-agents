@@ -1,4 +1,4 @@
-"""Integration test for Hermes user-plugin discovery of the new providers."""
+"""End-to-end discovery and credential-resolution tests on stock Hermes main."""
 
 from __future__ import annotations
 
@@ -11,33 +11,51 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NEW_PROVIDER_NAMES = ("gemini-acp", "qwen-acp", "kimi-acp")
+PROVIDER_NAMES = (
+    "claude-acp",
+    "codex-acp",
+    "gemini-acp",
+    "kimi-acp",
+    "qwen-acp",
+)
 
 
-def test_new_providers_are_discovered_from_hermes_home(tmp_path):
+def test_plugins_are_discovered_and_build_clients_from_hermes_home(tmp_path):
     hermes_path = Path(os.environ["HERMES_AGENT_PATH"]).resolve()
     provider_home = tmp_path / "hermes-home" / "plugins" / "model-providers"
     provider_home.mkdir(parents=True)
-    for provider_name in NEW_PROVIDER_NAMES:
+    for provider_name in PROVIDER_NAMES:
         shutil.copytree(
             REPO_ROOT / "providers" / provider_name,
             provider_home / provider_name,
         )
 
-    script = """
+    script = r"""
 import json
-from agent.acp_agent_registry import resolve_agent_launch
-from hermes_cli.auth import PROVIDER_REGISTRY
+import os
+import sys
 
-names = ("gemini-acp", "qwen-acp", "kimi-acp")
-print(json.dumps({
-    name: {
-        "auth_type": PROVIDER_REGISTRY[name].auth_type,
-        "base_url": PROVIDER_REGISTRY[name].inference_base_url,
-        "launch": resolve_agent_launch(name.removesuffix("-acp")),
+from agent.copilot_acp_client import CopilotACPClient
+from hermes_cli.auth import resolve_external_process_provider_credentials
+from providers import get_provider_profile
+
+names = ("claude-acp", "codex-acp", "gemini-acp", "kimi-acp", "qwen-acp")
+payload = {}
+for name in names:
+    profile = get_provider_profile(name)
+    os.environ[profile.process_command_env_vars[0]] = sys.executable
+    credentials = resolve_external_process_provider_credentials(name)
+    client = profile.create_client(**credentials)
+    assert isinstance(client, CopilotACPClient)
+    payload[name] = {
+        "auth_type": profile.auth_type,
+        "base_url": credentials["base_url"],
+        "command_is_python": os.path.samefile(credentials["command"], sys.executable),
+        "args": credentials["args"],
+        "client_command_is_python": os.path.samefile(client._acp_command, sys.executable),
+        "client_args": client._acp_args,
     }
-    for name in names
-}, sort_keys=True))
+print(json.dumps(payload, sort_keys=True))
 """
     env = os.environ.copy()
     env["HERMES_HOME"] = str(tmp_path / "hermes-home")
@@ -52,24 +70,14 @@ print(json.dumps({
         check=True,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=60,
     )
     payload = json.loads(completed.stdout)
 
-    assert payload == {
-        "gemini-acp": {
-            "auth_type": "external_process",
-            "base_url": "acp://gemini",
-            "launch": ["gemini", ["--acp"]],
-        },
-        "kimi-acp": {
-            "auth_type": "external_process",
-            "base_url": "acp://kimi",
-            "launch": ["kimi", ["acp"]],
-        },
-        "qwen-acp": {
-            "auth_type": "external_process",
-            "base_url": "acp://qwen",
-            "launch": ["qwen", ["--acp"]],
-        },
-    }
+    assert set(payload) == set(PROVIDER_NAMES)
+    for name, item in payload.items():
+        assert item["auth_type"] == "external_process"
+        assert item["base_url"] == f"acp://{name.removesuffix('-acp')}"
+        assert item["command_is_python"]
+        assert item["client_command_is_python"]
+        assert item["args"] == item["client_args"]

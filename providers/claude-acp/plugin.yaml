@@ -1,5 +1,5 @@
 name: claude-acp-provider
 kind: model-provider
-version: 1.0.0
-description: Claude Code via ACP subprocess (generalized ACP client, issue #5257)
+version: 2.0.0
+description: Claude Code via Hermes external-process ACP provider seam
 author: hermes-acp-agents contributors

@@ -1,5 +1,5 @@
 name: qwen-acp-provider
 kind: model-provider
-version: 1.0.0
-description: Qwen Code CLI via its official ACP subprocess mode
+version: 2.0.0
+description: Qwen Code CLI via Hermes external-process ACP provider seam
 author: hermes-acp-agents contributors

@@ -1,130 +1,152 @@
-# hermes-acp-agents
+# Hermes ACP Agents
 
 [فارسی](README.fa.md)
 
-Third-party ACP agent backends for [Hermes Agent](https://github.com/NousResearch/hermes-agent),
-kept out of core per the [maintainer standalone-plugin
-policy](https://github.com/NousResearch/hermes-agent/issues/5257#issuecomment-5088843393)
-(the same policy that closed [#5258](https://github.com/NousResearch/hermes-agent/pull/5258)).
+Standalone, third-party model-provider plugins that connect
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) to vendor CLIs
+through documented [Agent Client Protocol (ACP)](https://agentclientprotocol.com/)
+stdio transports.
 
-Core PR #68222 introduces the generic ACP client
-(`agent/acp_client.py`), agent registry (`agent/acp_agent_registry.py`), and
-one built-in registry entry (`copilot`, whose ACP path predates the registry).
-On a compatible core, every other agent — including the ones in this repo —
-is a plugin: `providers/<name>-acp/__init__.py` calls
-`register_acp_agent()` (how to launch the documented ACP entry point) and
-`register_provider()` (display name, picker group, and fallback model hint).
-The PR's auto-derivation in `hermes_cli/auth.py`, `hermes_cli/models.py`, and
-`hermes_cli/providers.py` does the rest without another core edit.
+The vendor CLI remains responsible for sign-in, credential storage, account
+policy, and inference. These plugins only describe the executable and arguments
+Hermes should launch. They do not read browser cookies, copy OAuth tokens, call
+consumer-web endpoints, or bypass subscription, quota, billing, or regional
+controls.
 
-See [NousResearch/hermes-agent#68222](https://github.com/NousResearch/hermes-agent/pull/68222)
-for the core PR this repo depends on, and issue
-[#5257](https://github.com/NousResearch/hermes-agent/issues/5257) for the
-original generalized-ACP-client proposal.
+## Compatibility
 
-> [!IMPORTANT]
-> Compatibility is not available in released Hermes core yet. As of
-> 2026-09-01, upstream `main` at `21b2095d` does not contain
-> `agent/acp_agent_registry.py`; the generic ACP seam remains in open PR
-> [#68222](https://github.com/NousResearch/hermes-agent/pull/68222). These
-> plugins are registration-tested against that PR head, but will not load on
-> stock `main` until the core seam lands (or a user deliberately runs that PR
-> branch).
+Version 2 targets the official out-of-tree provider seam now present on Hermes
+`main` and documented by
+[Hermes Agent #101456](https://github.com/NousResearch/hermes-agent/pull/101456):
+
+- `ProviderProfile.create_client(**client_kwargs)` supplies the ACP client;
+- `auth_type="external_process"` selects subprocess credential resolution;
+- `process_command`, `process_args`, and their environment overrides live in
+  the provider profile;
+- `$HERMES_HOME/plugins/model-providers/` discovery loads the plugin without a
+  Hermes source patch.
+
+This repository no longer depends on the closed generalized-core PR
+[#68222](https://github.com/NousResearch/hermes-agent/pull/68222). Use a Hermes
+build containing the #101456 seam (at minimum commits `1131b2285` and
+`1bd0b8ed4`). A released Hermes version containing those commits has not been
+claimed here.
+
+## Providers
+
+| Provider | Process launched | Authentication owner | Verification level |
+|---|---|---|---|
+| `claude-acp` | `claude-agent-acp` | Claude Code / adapter | Profile discovery, credential resolution, and client construction pass on stock Hermes main; earlier upstream E2E claim not re-run here |
+| `codex-acp` | `codex-acp` | Codex CLI / adapter | Profile discovery, credential resolution, and client construction pass; live tool-call E2E not claimed |
+| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | Official launch contract and Hermes integration tests pass; live inference not claimed |
+| `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | Qwen Code | Official launch contract and Hermes integration tests pass; live inference not claimed |
+| `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI | Official launch contract and Hermes integration tests pass; live inference not claimed |
+| `copilot-acp` | `copilot --acp --stdio` | GitHub Copilot CLI | Reference copy only; current Hermes bundles the first-party provider |
+
+DeepSeek, Grok/xAI, local Qwen/DeepSeek models, LM Studio, and OpenCode Free
+already have more appropriate native Hermes paths. Pi is intentionally absent
+because no documented developer ACP/API integration was verified.
 
 ## Install
 
+Clone the repository, then copy or link the provider directories into the
+Hermes user-plugin location:
+
 ```bash
-git clone https://github.com/mvdbastos/hermes-acp-agents
+git clone https://github.com/mvdbastos/hermes-acp-agents.git
 cd hermes-acp-agents
-./install.sh            # copies providers/*/ into $HERMES_HOME/plugins/model-providers/
-./install.sh --link      # symlink instead, for tracking repo updates in place
+./install.sh
 ```
 
-Then install whichever agent's official adapter you want to use (see the
-table below), and restart Hermes.
+PowerShell:
 
-## Supported agents
+```powershell
+git clone https://github.com/mvdbastos/hermes-acp-agents.git
+Set-Location hermes-acp-agents
+./install.ps1
+```
 
-| Provider | Ships | Spawns | Requires | Status |
-|----------|-------|--------|----------|--------|
-| `copilot-acp` | this repo (core also bundles it) | `copilot --acp --stdio` | GitHub Copilot CLI + `copilot login` | Maintained in Hermes core; copy here for older installs |
-| `claude-acp` | this repo | `claude-agent-acp` (falls back to `claude-code-acp`) | `npm i -g @agentclientprotocol/claude-agent-acp` + Claude Code login (or `ANTHROPIC_API_KEY`) | **E2E verified** — real gateway traffic, MCP tool calls, approval-policy bridging |
-| `codex-acp` | this repo | `codex-acp` | `npm i -g @zed-industries/codex-acp` + Codex CLI login (or `OPENAI_API_KEY`) | Reaches `session/new`, authenticates — not yet exercised with tool calls end-to-end |
-| `gemini-acp` | this repo | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | `npm i -g @google/gemini-cli` + Gemini CLI login | Registration-tested; stable `--acp` flag verified with Gemini CLI 0.56.0; inference E2E not yet claimed |
-| `qwen-acp` | this repo | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | `npm i -g @qwen-code/qwen-code@latest` + `qwen auth` | Registration-tested against the documented stable ACP entry point; live inference E2E not yet claimed |
-| `kimi-acp` | this repo | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI + `kimi login` | Registration-tested against Moonshot AI's documented ACP entry point; live inference E2E not yet claimed |
+The installers skip `copilot-acp` by default because Hermes already bundles
+it. Pass `--include-bundled` or `-IncludeBundled` only when intentionally
+testing the reference profile. Existing destinations are never overwritten.
 
-## Wanted
-
-Not yet in this repo — contributions welcome (see `CONTRIBUTING.md`):
-
-- Cursor, Kiro, KiloCode, OpenCode, Cline, Amp, Droid, iFlow
-
-Gemini, Qwen, and Kimi are included with honest registration-level status.
-Promote a row to **E2E verified** only after a real prompt, tool call,
-permission decision, and resumed session have all passed through Hermes.
-This branch did not re-test or change the pre-existing Claude, Codex, or
-Copilot implementations or their existing status statements.
-
-## Compliance and credential boundary
-
-This repository accepts only documented ACP/CLI integration points. The
-vendor CLI or documented adapter remains the process that authenticates and
-sends inference requests. Hermes receives ACP messages over stdio; plugins do
-not open browser sessions, inspect cookie databases, read vendor credential
-files, export OAuth tokens, or replay consumer tokens against private HTTP
-endpoints.
-
-Specifically out of scope:
-
-- consumer-web automation or cookie/session scraping;
-- extracting a token from one application and injecting it into another;
-- identity/header spoofing intended to change a billing classifier;
-- bypassing subscription, quota, regional, or payment enforcement;
-- undocumented endpoints or reverse-engineered protocols.
-
-No plugin can make a subscription or free tier broader than the vendor's
-current terms and account limits. Operators remain responsible for checking
-their plan. For DeepSeek, Grok/xAI, local Qwen/DeepSeek models, LM Studio, and
-OpenCode Free, prefer Hermes' existing native providers instead of adding an
-ACP wrapper. Pi is intentionally absent because no documented developer
-ACP/API integration was verified.
-
-## Usage
+Restart Hermes after installation, then verify discovery:
 
 ```bash
-hermes --provider claude-acp --model claude-acp -z "your prompt"
+hermes doctor
 ```
 
-Or set as default via `hermes setup` (agents appear nested under their
-vendor's provider group — e.g. **Anthropic ▸ Claude Code ACP**), the gateway
-`/model` picker, or manually:
+Install and sign in with the vendor CLI separately. For example:
+
+```bash
+npm install -g @google/gemini-cli
+gemini
+
+npm install -g @qwen-code/qwen-code@latest
+qwen auth
+
+# Follow https://code.kimi.com/ for Kimi Code CLI, then:
+kimi login
+```
+
+Select a provider:
+
+```bash
+hermes --provider gemini-acp --model gemini-acp -z "Hello"
+```
+
+Or configure it:
 
 ```yaml
 model:
-  provider: "claude-acp"
-  default: "claude-acp"
+  provider: gemini-acp
+  default: gemini-acp
 ```
 
-Trade-offs vs. native API providers, the `approvals.acp_mode` permission
-bridge, and `HERMES_ACP_{NAME}_COMMAND`/`_ARGS` env overrides are documented
-in Hermes core's [AI Providers guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/integrations/providers.md#acp-agent-backends-claude-code-and-more).
+## Command overrides
+
+Each profile exposes explicit, provider-scoped overrides:
+
+| Provider | Command override | Argument override |
+|---|---|---|
+| Claude | `HERMES_CLAUDE_ACP_COMMAND` | `HERMES_CLAUDE_ACP_ARGS` |
+| Codex | `HERMES_CODEX_ACP_COMMAND` | `HERMES_CODEX_ACP_ARGS` |
+| Gemini | `HERMES_GEMINI_ACP_COMMAND` | `HERMES_GEMINI_ACP_ARGS` |
+| Kimi | `HERMES_KIMI_ACP_COMMAND` | `HERMES_KIMI_ACP_ARGS` |
+| Qwen | `HERMES_QWEN_ACP_COMMAND` | `HERMES_QWEN_ACP_ARGS` |
+
+Arguments are shell-split by Hermes. Do not place credentials in these values.
 
 ## Test
 
-The test suite needs the generalized-ACP core branch until #68222 lands:
+Point the suite at a current Hermes checkout containing #101456:
 
 ```bash
-HERMES_AGENT_PATH=/path/to/hermes-agent-pr-68222 \
-  PYTHONDONTWRITEBYTECODE=1 \
-  python -m pytest -q
+HERMES_AGENT_PATH=/path/to/hermes-agent \
+PYTHONDONTWRITEBYTECODE=1 \
+python -m pytest -q
 ```
 
-The tests import every plugin, assert the provider profile and ACP launch
-registration, verify command/argument/group contracts, and confirm that
-the three new external-process profiles declare no API-token environment
-variable.
+The suite verifies all six manifests and profiles, out-of-tree discovery,
+generic credential resolution, construction of the ACP client, exact command
+contracts, absence of secret-bearing profile fields, and repository hygiene.
+It deliberately does not label mocked or registration-only checks as live
+inference success.
+
+## Security and compliance boundary
+
+Only documented vendor CLI/ACP integrations are accepted. The following are
+out of scope:
+
+- consumer-web automation, cookie extraction, or session scraping;
+- reading a vendor credential store or replaying its tokens elsewhere;
+- undocumented endpoints or reverse-engineered protocols;
+- identity/header spoofing intended to alter billing classification;
+- bypassing payment, quota, subscription, or regional enforcement.
+
+Please report vulnerabilities privately to the repository owner before public
+disclosure. Never include credentials, tokens, or private logs in an issue.
 
 ## License
 
-MIT — same as Hermes Agent.
+MIT. See [LICENSE](LICENSE).

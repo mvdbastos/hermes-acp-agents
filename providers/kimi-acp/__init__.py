@@ -1,32 +1,24 @@
-"""Kimi Code CLI ACP provider profile and agent registration.
+"""Kimi Code CLI as an out-of-tree Hermes ACP provider.
 
-Moonshot AI documents ``kimi acp`` as Kimi Code CLI's ACP stdio entry point.
-Kimi Code owns its RFC 8628 device-code login and inference request; this
-plugin never reads or forwards the resulting credentials.
+Kimi Code owns authentication and inference. Hermes only launches the
+documented ``kimi acp`` stdio transport through its external-process provider
+seam.
 """
+
+from typing import Any
 
 from providers import register_provider
 from providers.base import ProviderProfile
 
-from agent.acp_agent_registry import ACPAgentEntry, register_acp_agent
 
+class KimiACPProfile(ProviderProfile):
+    """Kimi Code ACP - external process, no REST model endpoint."""
 
-register_acp_agent(
-    "kimi",
-    ACPAgentEntry(
-        command="kimi",
-        args=("acp",),
-        display_name="Kimi Code CLI",
-        install_hint=(
-            "Install Kimi Code CLI from https://code.kimi.com/, "
-            "then authenticate with `kimi login`."
-        ),
-    ),
-)
+    def create_client(self, **client_kwargs: Any) -> Any:
+        """Build Hermes' ACP/OpenAI bridge with this profile's launch data."""
+        from agent.copilot_acp_client import CopilotACPClient
 
-
-class ACPSubprocessProfile(ProviderProfile):
-    """Kimi Code ACP uses the subprocess catalog, not a REST model list."""
+        return CopilotACPClient(**client_kwargs)
 
     def fetch_models(
         self,
@@ -35,20 +27,24 @@ class ACPSubprocessProfile(ProviderProfile):
         base_url: str | None = None,
         timeout: float = 8.0,
     ) -> list[str] | None:
+        """Model selection and discovery are delegated to Kimi Code CLI."""
         return None
 
 
-kimi_acp = ACPSubprocessProfile(
+kimi_acp = KimiACPProfile(
     name="kimi-acp",
     aliases=("kimi-code-acp", "kimi-cli-acp"),
     api_mode="chat_completions",
     display_name="Kimi Code CLI ACP",
     description="Kimi Code CLI over its official ACP mode; reuses Kimi login",
-    env_vars=("KIMI_ACP_BASE_URL",),
+    env_vars=(),
     base_url="acp://kimi",
     auth_type="external_process",
+    process_command="kimi",
+    process_args=("acp",),
+    process_command_env_vars=("HERMES_KIMI_ACP_COMMAND",),
+    process_args_env_var="HERMES_KIMI_ACP_ARGS",
     fallback_models=("kimi-acp",),
-    picker_group="kimi",
 )
 
 register_provider(kimi_acp)

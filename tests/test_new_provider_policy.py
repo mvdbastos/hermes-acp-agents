@@ -1,4 +1,4 @@
-"""Policy checks for the vendor-documented providers added by this branch."""
+"""Static policy checks for this clean-room, vendor-documented plugin pack."""
 
 from __future__ import annotations
 
@@ -8,9 +8,15 @@ from pathlib import Path
 import pytest
 
 
-PROVIDERS_DIR = Path(__file__).resolve().parent.parent / "providers"
-NEW_PROVIDER_NAMES = ("gemini-acp", "qwen-acp", "kimi-acp")
-ALLOWED_IMPORTS = {"agent.acp_agent_registry", "providers", "providers.base"}
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PROVIDERS_DIR = REPO_ROOT / "providers"
+PROVIDER_NAMES = tuple(sorted(path.name for path in PROVIDERS_DIR.glob("*-acp")))
+ALLOWED_IMPORTS = {
+    "agent.copilot_acp_client",
+    "providers",
+    "providers.base",
+    "typing",
+}
 FORBIDDEN_IDENTIFIERS = {
     "access_token",
     "bearer",
@@ -25,8 +31,8 @@ FORBIDDEN_IDENTIFIERS = {
 }
 
 
-@pytest.mark.parametrize("provider_name", NEW_PROVIDER_NAMES)
-def test_new_provider_is_declarative_and_offline(provider_name):
+@pytest.mark.parametrize("provider_name", PROVIDER_NAMES)
+def test_provider_is_declarative_and_offline(provider_name):
     source_path = PROVIDERS_DIR / provider_name / "__init__.py"
     source = source_path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(source_path))
@@ -44,14 +50,30 @@ def test_new_provider_is_declarative_and_offline(provider_name):
         node.attr.lower() for node in ast.walk(tree) if isinstance(node, ast.Attribute)
     }
     assert not (FORBIDDEN_IDENTIFIERS & identifiers)
+    assert "acp_agent_registry" not in source
+    assert "register_acp_agent" not in source
 
 
-@pytest.mark.parametrize("provider_name", NEW_PROVIDER_NAMES)
-def test_new_provider_manifest_has_no_secret_fields(provider_name):
-    manifest_path = PROVIDERS_DIR / provider_name / "plugin.yaml"
-    manifest = manifest_path.read_text(encoding="utf-8").lower()
+@pytest.mark.parametrize("provider_name", PROVIDER_NAMES)
+def test_manifest_and_profile_contain_no_secret_fields(provider_name):
+    manifest = (PROVIDERS_DIR / provider_name / "plugin.yaml").read_text(
+        encoding="utf-8"
+    ).lower()
+    source = (PROVIDERS_DIR / provider_name / "__init__.py").read_text(
+        encoding="utf-8"
+    ).lower()
 
     assert "kind: model-provider" in manifest
     assert "token:" not in manifest
     assert "secret:" not in manifest
     assert "api_key:" not in manifest
+    assert "env_vars=()," in source
+
+
+def test_repository_does_not_track_generated_python_bytecode():
+    tracked = {
+        path.as_posix()
+        for path in REPO_ROOT.rglob("*")
+        if path.is_file() and ("__pycache__" in path.parts or path.suffix == ".pyc")
+    }
+    assert not tracked

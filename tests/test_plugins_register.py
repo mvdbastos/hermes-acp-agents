@@ -1,10 +1,4 @@
-"""Smoke test: each providers/<name>-acp/ plugin registers cleanly.
-
-Requires a hermes-agent checkout on PYTHONPATH (this repo has no runtime
-dependency of its own):
-
-    HERMES_AGENT_PATH=/path/to/hermes-agent python -m pytest tests/
-"""
+"""Contract tests for all standalone Hermes ACP provider profiles."""
 
 from __future__ import annotations
 
@@ -15,13 +9,46 @@ from pathlib import Path
 
 import pytest
 
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROVIDERS_DIR = REPO_ROOT / "providers"
-
-NEW_VENDOR_DOCUMENTED_LAUNCH = {
-    "gemini": ("gemini", ("--acp",), "google"),
-    "kimi": ("kimi", ("acp",), "kimi"),
-    "qwen": ("qwen", ("--acp",), "qwen"),
+CONTRACTS = {
+    "claude-acp": {
+        "command": "claude-agent-acp",
+        "args": (),
+        "command_env": ("HERMES_CLAUDE_ACP_COMMAND",),
+        "args_env": "HERMES_CLAUDE_ACP_ARGS",
+    },
+    "codex-acp": {
+        "command": "codex-acp",
+        "args": (),
+        "command_env": ("HERMES_CODEX_ACP_COMMAND",),
+        "args_env": "HERMES_CODEX_ACP_ARGS",
+    },
+    "copilot-acp": {
+        "command": "copilot",
+        "args": ("--acp", "--stdio"),
+        "command_env": ("HERMES_COPILOT_ACP_COMMAND", "COPILOT_CLI_PATH"),
+        "args_env": "HERMES_COPILOT_ACP_ARGS",
+    },
+    "gemini-acp": {
+        "command": "gemini",
+        "args": ("--acp",),
+        "command_env": ("HERMES_GEMINI_ACP_COMMAND",),
+        "args_env": "HERMES_GEMINI_ACP_ARGS",
+    },
+    "kimi-acp": {
+        "command": "kimi",
+        "args": ("acp",),
+        "command_env": ("HERMES_KIMI_ACP_COMMAND",),
+        "args_env": "HERMES_KIMI_ACP_ARGS",
+    },
+    "qwen-acp": {
+        "command": "qwen",
+        "args": ("--acp",),
+        "command_env": ("HERMES_QWEN_ACP_COMMAND",),
+        "args_env": "HERMES_QWEN_ACP_ARGS",
+    },
 }
 
 
@@ -39,26 +66,16 @@ def _hermes_agent_on_path() -> bool:
 
 pytestmark = pytest.mark.skipif(
     not _hermes_agent_on_path(),
-    reason="set HERMES_AGENT_PATH to a hermes-agent checkout to run these tests",
+    reason="set HERMES_AGENT_PATH to a current hermes-agent checkout",
 )
 
 
-def _plugin_dirs():
-    return sorted(p for p in PROVIDERS_DIR.iterdir() if (p / "__init__.py").exists())
+def _load_plugin(provider_name: str):
+    from providers import get_provider_profile
 
-
-@pytest.mark.parametrize("plugin_dir", _plugin_dirs(), ids=lambda p: p.name)
-def test_plugin_registers_provider_and_agent(plugin_dir):
-    from agent.acp_agent_registry import ACP_AGENT_REGISTRY, get_agent_entry
-    from providers import _REGISTRY as provider_registry  # type: ignore[attr-defined]
-
-    name = plugin_dir.name  # e.g. "claude-acp"
-    agent_name = name.removesuffix("-acp")
-
-    module_name = f"_hermes_acp_agents_test_{agent_name}"
-    spec = importlib.util.spec_from_file_location(
-        module_name, plugin_dir / "__init__.py"
-    )
+    source = PROVIDERS_DIR / provider_name / "__init__.py"
+    module_name = f"_hermes_acp_agents_test_{provider_name.replace('-', '_')}"
+    spec = importlib.util.spec_from_file_location(module_name, source)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
@@ -66,36 +83,46 @@ def test_plugin_registers_provider_and_agent(plugin_dir):
         spec.loader.exec_module(module)
     finally:
         sys.modules.pop(module_name, None)
+    return get_provider_profile(provider_name)
 
-    assert name in provider_registry, f"{name} did not call register_provider()"
-    profile = provider_registry[name]
+
+@pytest.mark.parametrize("provider_name", sorted(CONTRACTS))
+def test_profile_uses_the_official_external_process_seam(provider_name):
+    from agent.copilot_acp_client import CopilotACPClient
+
+    profile = _load_plugin(provider_name)
+    expected = CONTRACTS[provider_name]
+
     assert profile.auth_type == "external_process"
-    assert profile.base_url == f"acp://{agent_name}"
+    assert profile.api_mode == "chat_completions"
+    assert profile.base_url == f"acp://{provider_name.removesuffix('-acp')}"
+    assert profile.env_vars == ()
+    assert profile.process_command == expected["command"]
+    assert tuple(profile.process_args) == expected["args"]
+    assert tuple(profile.process_command_env_vars) == expected["command_env"]
+    assert profile.process_args_env_var == expected["args_env"]
+    assert profile.fallback_models == (provider_name,)
+    assert profile.fetch_models() is None
 
-    assert agent_name in ACP_AGENT_REGISTRY, (
-        f"{agent_name} did not call register_acp_agent()"
+    client = profile.create_client(
+        api_key=provider_name,
+        base_url=profile.base_url,
+        command=expected["command"],
+        args=list(expected["args"]),
     )
-    entry = get_agent_entry(agent_name)
-    assert entry and entry.command
-    assert entry.display_name
-    assert entry.install_hint
+    assert isinstance(client, CopilotACPClient)
+    assert client.base_url == profile.base_url
+    assert client._acp_command == expected["command"]
+    assert tuple(client._acp_args) == expected["args"]
+    assert client.HERMES_SKIP_TRANSPORT_WRAP
+    assert client.HERMES_SKIP_ASYNC_WRAP
 
-    if agent_name in NEW_VENDOR_DOCUMENTED_LAUNCH:
-        expected_command, expected_args, expected_group = NEW_VENDOR_DOCUMENTED_LAUNCH[
-            agent_name
-        ]
-        assert entry.command == expected_command
-        assert tuple(entry.args) == expected_args
-        assert profile.picker_group == expected_group
-        assert profile.api_mode == "chat_completions"
-        assert profile.fallback_models == (name,)
 
-        # Authentication stays inside the vendor CLI. New external-process
-        # profiles may declare a non-secret base-URL override, but never a
-        # token/key variable.
-        assert all(var.endswith("_ACP_BASE_URL") for var in profile.env_vars)
-        assert profile.fetch_models() is None
-
-        manifest = (plugin_dir / "plugin.yaml").read_text(encoding="utf-8")
-        assert "kind: model-provider" in manifest
-        assert f"name: {name}-provider" in manifest
+@pytest.mark.parametrize("provider_name", sorted(CONTRACTS))
+def test_manifest_routes_to_model_provider_discovery(provider_name):
+    manifest = (PROVIDERS_DIR / provider_name / "plugin.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert f"name: {provider_name}-provider" in manifest
+    assert "kind: model-provider" in manifest
+    assert "version: 2.0.0" in manifest
