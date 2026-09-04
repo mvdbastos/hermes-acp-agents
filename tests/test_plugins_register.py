@@ -37,6 +37,12 @@ CONTRACTS = {
         "command_env": ("HERMES_GEMINI_ACP_COMMAND",),
         "args_env": "HERMES_GEMINI_ACP_ARGS",
     },
+    "grok-acp": {
+        "command": "grok",
+        "args": ("agent", "stdio"),
+        "command_env": ("HERMES_GROK_ACP_COMMAND",),
+        "args_env": "HERMES_GROK_ACP_ARGS",
+    },
     "kimi-acp": {
         "command": "kimi",
         "args": ("acp",),

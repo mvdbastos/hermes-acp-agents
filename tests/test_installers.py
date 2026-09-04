@@ -15,6 +15,7 @@ EXPECTED_DEFAULT = {
     "claude-acp",
     "codex-acp",
     "gemini-acp",
+    "grok-acp",
     "kimi-acp",
     "qwen-acp",
 }

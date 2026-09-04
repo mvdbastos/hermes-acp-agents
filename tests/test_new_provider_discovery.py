@@ -15,6 +15,7 @@ PROVIDER_NAMES = (
     "claude-acp",
     "codex-acp",
     "gemini-acp",
+    "grok-acp",
     "kimi-acp",
     "qwen-acp",
 )
@@ -39,7 +40,7 @@ from agent.copilot_acp_client import CopilotACPClient
 from hermes_cli.auth import resolve_external_process_provider_credentials
 from providers import get_provider_profile
 
-names = ("claude-acp", "codex-acp", "gemini-acp", "kimi-acp", "qwen-acp")
+names = ("claude-acp", "codex-acp", "gemini-acp", "grok-acp", "kimi-acp", "qwen-acp")
 payload = {}
 for name in names:
     profile = get_provider_profile(name)

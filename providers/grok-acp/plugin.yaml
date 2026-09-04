@@ -1,0 +1,5 @@
+name: grok-acp-provider
+kind: model-provider
+version: 2.0.0
+description: SpaceXAI Grok Build via its official ACP stdio mode
+author: hermes-acp-agents contributors

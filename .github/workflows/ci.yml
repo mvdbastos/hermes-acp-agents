@@ -34,7 +34,7 @@ jobs:
         run: uv sync --project hermes-agent --frozen
 
       - name: Lint
-        run: uvx ruff check providers tests
+        run: uvx ruff check check_readiness.py providers tests
 
       - name: Test against stock Hermes
         run: uv run --project hermes-agent --with pytest python -m pytest -q tests

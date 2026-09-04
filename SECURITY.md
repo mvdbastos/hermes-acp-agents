@@ -23,3 +23,16 @@ The plugins may launch only documented ACP-capable vendor CLIs. Implementations
 that scrape browser state, read or replay credentials, call undocumented
 consumer endpoints, spoof product identity, or bypass billing, quota,
 subscription, or regional controls are outside the supported design.
+
+Authentication remains entirely owned by each vendor CLI. In particular,
+`grok-acp` launches only SpaceXAI's documented `grok agent stdio` transport;
+users authenticate beforehand with the normal Grok Build browser flow or
+`grok login --device-auth`. The repository checker validates declarations and
+executable availability only: it does not launch an agent, inspect login state,
+or read credential files.
+
+Gemini CLI's Google-account OAuth is not offered as a third-party access path
+by this project. Qwen's discontinued OAuth flow is not represented as current.
+DeepSeek cloud and Inflection's developer API are not included because their
+documented developer routes require API keys; supported open-weight models can
+instead use Hermes' native local-model integrations.
