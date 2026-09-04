@@ -38,7 +38,7 @@ claimed here.
 |---|---|---|---|
 | `claude-acp` | `claude-agent-acp` | Claude Code / adapter | Profile discovery, credential resolution, and client construction pass on stock Hermes main; live inference not claimed |
 | `codex-acp` | `codex-acp` | Codex CLI / adapter | Profile discovery, credential resolution, and client construction pass; live inference not claimed |
-| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | Official launch contract and Hermes integration tests pass; Google-account OAuth is not represented here as a third-party access route |
+| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | Official launch contract and Hermes integration tests pass; Google-account login remains inside the official CLI |
 | `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | Qwen Code | Official launch contract and Hermes integration tests pass; legacy Qwen OAuth is discontinued |
 | `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI | Official launch contract and Hermes integration tests pass; live inference not claimed |
 | `grok-acp` | [`grok agent stdio`](https://docs.x.ai/build/cli/reference) | Grok Build | Official launch contract and Hermes integration tests pass; live inference not claimed |
@@ -57,7 +57,7 @@ a different, model-agnostic coding agent, not Inflection's Pi assistant.
 |---|---|---|
 | Claude | Claude Code Pro/Max login through maintained `claude-agent-acp` | Included; login and live inference remain runtime checks |
 | Codex | ChatGPT subscription login through `codex-acp` / Codex App Server | Included; login and live inference remain runtime checks |
-| Gemini | Gemini models through an entitled GitHub Copilot account | Use Hermes' bundled Copilot provider/model selection; direct Google OAuth is not claimed |
+| Gemini | Google Account login owned by the official Gemini CLI, then `gemini --acp`; entitled Copilot is an alternative | Included; no OAuth token extraction or direct access to the service behind Gemini CLI |
 | Qwen | A locally hosted open-weight Qwen model | Use native Hermes local-model support; Qwen ACP remains available for current documented Qwen providers |
 | Kimi | Kimi Code OAuth device-code login | Included |
 | Copilot | GitHub Copilot OAuth | Bundled by Hermes; reference profile included but skipped by default |
@@ -162,6 +162,12 @@ state:
 python check_readiness.py --json
 python check_readiness.py --require-commands
 ```
+
+Gemini's ACP mode is explicitly intended for IDE and developer-tool clients.
+This plugin launches that official process and communicates only over ACP. It
+does not expose, copy, or reuse Gemini CLI OAuth data and does not call the
+service behind Gemini CLI directly; those distinctions match Google's current
+[terms guidance](https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md).
 
 ## Security and compliance boundary
 

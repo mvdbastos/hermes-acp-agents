@@ -45,7 +45,7 @@ CONTRACTS: dict[str, dict[str, Any]] = {
         "args": ("--acp",),
         "command_env": ("HERMES_GEMINI_ACP_COMMAND",),
         "args_env": "HERMES_GEMINI_ACP_ARGS",
-        "login": "A Gemini CLI method permitted for third-party ACP use",
+        "login": "Google Account login owned by the official Gemini CLI",
     },
     "grok-acp": {
         "command": "grok",

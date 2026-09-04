@@ -31,8 +31,10 @@ users authenticate beforehand with the normal Grok Build browser flow or
 executable availability only: it does not launch an agent, inspect login state,
 or read credential files.
 
-Gemini CLI's Google-account OAuth is not offered as a third-party access path
-by this project. Qwen's discontinued OAuth flow is not represented as current.
+Gemini Google-account login is supported only as state owned and used by the
+official CLI launched in its documented ACP mode. Extracting or replaying its
+OAuth data, or directly accessing the service behind Gemini CLI, is not part of
+this project. Qwen's discontinued OAuth flow is not represented as current.
 DeepSeek cloud and Inflection's developer API are not included because their
 documented developer routes require API keys; supported open-weight models can
 instead use Hermes' native local-model integrations.

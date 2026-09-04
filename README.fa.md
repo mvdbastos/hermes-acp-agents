@@ -36,7 +36,7 @@ Hermes باید دست‌کم commitهای `1131b2285` و `1bd0b8ed4` را دا�
 |---|---|---|---|
 | `claude-acp` | `claude-agent-acp` | Claude Code / adapter | کشف افزونه، resolution و ساخت client روی main فعلی پاس است؛ inference زنده ادعا نمی‌شود |
 | `codex-acp` | `codex-acp` | Codex CLI / adapter | integration محلی پاس است؛ E2E کامل ابزارها ادعا نمی‌شود |
-| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | قرارداد رسمی و تست integration پاس است؛ OAuth حساب Google به‌عنوان مسیر ثالث معرفی نمی‌شود |
+| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | قرارداد رسمی و تست integration پاس است؛ ورود حساب Google داخل CLI رسمی باقی می‌ماند |
 | `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | Qwen Code | قرارداد رسمی و تست integration پاس است؛ Qwen OAuth قدیمی متوقف شده است |
 | `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
 | `grok-acp` | [`grok agent stdio`](https://docs.x.ai/build/cli/reference) | Grok Build | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
@@ -55,7 +55,7 @@ OpenAI-compatible قابل استفاده‌اند. Inflection Pi اضافه ن�
 |---|---|---|
 | Claude | ورود Claude Code با Pro/Max و adapter نگهداری‌شده | افزونه موجود؛ login و inference باید در runtime آزموده شود |
 | Codex | ورود اشتراک ChatGPT از مسیر Codex App Server و `codex-acp` | افزونه موجود؛ login و inference باید در runtime آزموده شود |
-| Gemini | مدل Gemini از حساب دارای entitlement در GitHub Copilot | از provider داخلی Copilot استفاده شود؛ OAuth مستقیم Google ادعا نمی‌شود |
+| Gemini | ورود حساب Google در Gemini CLI رسمی و سپس `gemini --acp`؛ Copilot دارای entitlement نیز مسیر جایگزین است | افزونه موجود؛ OAuth استخراج نمی‌شود و تماس مستقیم با سرویس پشت CLI انجام نمی‌گیرد |
 | Qwen | مدل open-weight روی سرور محلی | از مسیر بومی مدل محلی Hermes استفاده شود |
 | Kimi | ورود device-code رسمی Kimi Code | افزونه موجود |
 | Copilot | OAuth رسمی GitHub Copilot | داخل Hermes موجود؛ نسخهٔ مرجع این repo پیش‌فرض نصب نمی‌شود |
@@ -150,6 +150,12 @@ python -m pytest -q
 python check_readiness.py --json
 python check_readiness.py --require-commands
 ```
+
+حالت ACP در Gemini CLI صراحتاً برای IDE و ابزارهای توسعه مستند شده است. این
+افزونه فقط پردازش رسمی را اجرا و از ACP استفاده می‌کند؛ دادهٔ OAuth را نمایش،
+کپی یا بازاستفاده نمی‌کند و مستقیماً سرویس پشت Gemini CLI را فراخوانی نمی‌کند.
+این تفکیک با [راهنمای فعلی شرایط Google](https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md)
+هم‌راستا است.
 
 ## مرز امنیتی و حقوقی
 
