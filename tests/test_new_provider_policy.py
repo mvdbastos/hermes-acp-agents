@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -71,9 +72,16 @@ def test_manifest_and_profile_contain_no_secret_fields(provider_name):
 
 
 def test_repository_does_not_track_generated_python_bytecode():
-    tracked = {
-        path.as_posix()
-        for path in REPO_ROOT.rglob("*")
-        if path.is_file() and ("__pycache__" in path.parts or path.suffix == ".pyc")
+    tracked = subprocess.run(
+        ["git", "ls-files"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
+    generated = {
+        path
+        for path in tracked
+        if "/__pycache__/" in f"/{path}/" or path.endswith(".pyc")
     }
-    assert not tracked
+    assert not generated
