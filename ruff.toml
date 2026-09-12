@@ -1,0 +1,6 @@
+target-version = "py311"
+
+[lint]
+# Keep the repository's original correctness-focused Ruff baseline explicit so
+# future Ruff releases cannot silently widen CI to unrelated style rule sets.
+select = ["E4", "E7", "E9", "F"]

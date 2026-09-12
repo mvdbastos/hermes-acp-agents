@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HERMES_AGENT_PATH: ${{ github.workspace }}/hermes-agent
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out plugin repository
+        uses: actions/checkout@v4
+
+      - name: Check out current Hermes Agent
+        uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          path: hermes-agent
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Hermes dependencies
+        run: uv sync --project hermes-agent --frozen
+
+      - name: Lint
+        run: uvx ruff check check_readiness.py providers tests
+
+      - name: Test against stock Hermes
+        run: uv run --project hermes-agent --with pytest python -m pytest -q tests
+
+      - name: Check patch whitespace
+        run: git diff --check

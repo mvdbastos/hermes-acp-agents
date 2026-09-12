@@ -1,36 +1,30 @@
-"""Codex CLI ACP provider profile + agent registration.
+"""Codex CLI's documented adapter as an out-of-tree Hermes ACP provider."""
 
-Drives Codex CLI through its official ACP adapter
-(@zed-industries/codex-acp) as an external subprocess. Routing happens in
-Hermes core's agent/acp_client.py via the acp://codex base URL; this
-plugin only supplies the launch command (register_acp_agent) and the
-provider profile (register_provider) core's generic derivation needs to
-surface codex-acp in PROVIDER_REGISTRY, the CLI --provider flag,
-CANONICAL_PROVIDERS, and the setup wizard / /model pickers.
-
-Verification status: reaches session/new and authenticates against a real
-Codex CLI login — not yet exercised end-to-end with tool calls. See the
-README table; help welcome closing that gap.
-"""
+from typing import Any
 
 from providers import register_provider
 from providers.base import ProviderProfile
 
-from agent.acp_agent_registry import ACPAgentEntry, register_acp_agent
 
-register_acp_agent("codex", ACPAgentEntry(
-    command="codex-acp",
-    display_name="Codex CLI",
-    install_hint=(
-        "Install the official adapter: "
-        "npm install -g @zed-industries/codex-acp "
-        "(requires Codex CLI login or OPENAI_API_KEY)."
-    ),
-))
+class _ExplicitEmptyArgs(tuple):
+    """A truthy empty argv so the shared ACP client keeps an empty list."""
+
+    def __bool__(self) -> bool:
+        return True
 
 
-class ACPSubprocessProfile(ProviderProfile):
-    """Codex CLI ACP — external process, no REST models endpoint."""
+class CodexACPProfile(ProviderProfile):
+    """Codex CLI ACP - external process, no REST model endpoint."""
+
+    def create_client(self, **client_kwargs: Any) -> Any:
+        from agent.copilot_acp_client import CopilotACPClient
+
+        kwargs = dict(client_kwargs)
+        if not kwargs.get("args"):
+            # CopilotACPClient otherwise treats [] as "not supplied" and falls
+            # back to Copilot's --acp --stdio argv. This adapter needs no argv.
+            kwargs["acp_args"] = _ExplicitEmptyArgs()
+        return CopilotACPClient(**kwargs)
 
     def fetch_models(
         self,
@@ -39,23 +33,23 @@ class ACPSubprocessProfile(ProviderProfile):
         base_url: str | None = None,
         timeout: float = 8.0,
     ) -> list[str] | None:
-        """Model listing is handled by the ACP subprocess."""
         return None
 
 
-codex_acp = ACPSubprocessProfile(
+codex_acp = CodexACPProfile(
     name="codex-acp",
     aliases=("codex-acp-agent",),
-    api_mode="chat_completions",  # ACP subprocess uses chat_completions routing
+    api_mode="chat_completions",
     display_name="Codex CLI ACP",
-    description="Codex CLI ACP (spawns codex-acp; reuses Codex CLI login)",
-    env_vars=("CODEX_ACP_BASE_URL",),  # credentials are managed by Codex CLI's own login
-    base_url="acp://codex",  # ACP internal scheme
+    description="Codex CLI through its ACP adapter; reuses Codex CLI login",
+    env_vars=(),
+    base_url="acp://codex",
     auth_type="external_process",
+    process_command="codex-acp",
+    process_args=(),
+    process_command_env_vars=("HERMES_CODEX_ACP_COMMAND",),
+    process_args_env_var="HERMES_CODEX_ACP_ARGS",
     fallback_models=("codex-acp",),
-    # Folds under the built-in "OpenAI" picker row alongside openai-codex /
-    # openai-api — see hermes_cli.models.PROVIDER_GROUPS.
-    picker_group="openai",
 )
 
 register_provider(codex_acp)

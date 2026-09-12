@@ -1,5 +1,5 @@
 name: copilot-acp-provider
 kind: model-provider
-version: 1.0.0
-description: GitHub Copilot via ACP subprocess (self-contained copy; core ships this bundled)
+version: 2.0.0
+description: Reference copy of Hermes' bundled GitHub Copilot ACP provider
 author: hermes-acp-agents contributors
