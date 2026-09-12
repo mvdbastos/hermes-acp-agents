@@ -36,7 +36,7 @@ Hermes باید دست‌کم commitهای `1131b2285` و `1bd0b8ed4` را دا�
 |---|---|---|---|
 | `claude-acp` | `claude-agent-acp` | Claude Code / adapter | کشف افزونه، resolution و ساخت client روی main فعلی پاس است؛ inference زنده ادعا نمی‌شود |
 | `codex-acp` | `codex-acp` | Codex CLI / adapter | integration محلی پاس است؛ E2E کامل ابزارها ادعا نمی‌شود |
-| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | قرارداد رسمی و تست integration پاس است؛ ورود حساب Google داخل CLI رسمی باقی می‌ماند |
+| `gemini-acp` | [`gemini --acp`](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md) | Gemini CLI | تست اتصال ACP پاس است؛ درخواست واقعی حساب شخصی در آزمون ۱۲ سپتامبر ۲۰۲۶ رد شد؛ توضیح پایین را بخوانید |
 | `qwen-acp` | [`qwen --acp`](https://github.com/QwenLM/qwen-code/blob/main/docs/users/integration-jetbrains.md) | Qwen Code | قرارداد رسمی و تست integration پاس است؛ Qwen OAuth قدیمی متوقف شده است |
 | `kimi-acp` | [`kimi acp`](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/reference/kimi-command.md) | Kimi Code CLI | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
 | `grok-acp` | [`grok agent stdio`](https://docs.x.ai/build/cli/reference) | Grok Build | قرارداد رسمی و تست integration پاس است؛ inference زنده ادعا نمی‌شود |
@@ -55,13 +55,27 @@ OpenAI-compatible قابل استفاده‌اند. Inflection Pi اضافه ن�
 |---|---|---|
 | Claude | ورود Claude Code با Pro/Max و adapter نگهداری‌شده | افزونه موجود؛ login و inference باید در runtime آزموده شود |
 | Codex | ورود اشتراک ChatGPT از مسیر Codex App Server و `codex-acp` | افزونه موجود؛ login و inference باید در runtime آزموده شود |
-| Gemini | ورود حساب Google در Gemini CLI رسمی و سپس `gemini --acp`؛ Copilot دارای entitlement نیز مسیر جایگزین است | افزونه موجود؛ OAuth استخراج نمی‌شود و تماس مستقیم با سرویس پشت CLI انجام نمی‌گیرد |
+| Gemini | فقط ترکیب حساب و نسخهٔ CLI که هنوز مورد پذیرش گوگل است؛ دسترسی شخصی AI Pro تأیید نشده | افزونه برای محیط‌های سازگار حفظ شده؛ تضمین استفاده از اشتراک شخصی نیست |
 | Qwen | مدل open-weight روی سرور محلی | از مسیر بومی مدل محلی Hermes استفاده شود |
 | Kimi | ورود device-code رسمی Kimi Code | افزونه موجود |
 | Copilot | OAuth رسمی GitHub Copilot | داخل Hermes موجود؛ نسخهٔ مرجع این repo پیش‌فرض نصب نمی‌شود |
 | DeepSeek | مدل open-weight روی سرور محلی | از مسیر بومی مدل محلی Hermes استفاده شود |
 | Grok | ورود مرورگر یا device-code در Grok Build و ACP رسمی | افزونهٔ `grok-acp` موجود |
 | Inflection Pi | مسیر بدون key تأیید نشد | افزونه ندارد |
+
+## سازگاری حساب Gemini — ۱۲ سپتامبر ۲۰۲۶
+
+در آزمون واقعی، تأیید حساب گوگل موفق بود، اما Gemini CLI نسخهٔ ۰٫۵۶٫۰ استفاده
+از حساب شخصی را با پیام `This client is no longer supported for Gemini Code Assist
+for individuals` رد کرد و مهاجرت به Antigravity را پیشنهاد داد. بنابراین ورود
+موفق و تست اتصال ACP به معنی کارکرد درخواست مدل با اشتراک شخصی Google AI Pro
+نیست. پیش از انتخاب افزونه، کارکرد CLI رسمی با حساب خود را بررسی کنید؛ نصب
+این افزونه خطای عدم پشتیبانی حساب را رفع نمی‌کند.
+
+Antigravity CLI رسمی نسخهٔ ۱٫۲٫۱ در یک آزمون جداگانهٔ محلی پاسخ واقعی داد، اما
+رابط headless آن با ACP متفاوت است و این مخزن پل Antigravity به ACP ارائه
+نمی‌کند. فرمان `agy` را جایگزین `gemini --acp` نکنید؛ انتقال توکن OAuth راه‌حل
+این تفاوت نیست. آزمون محلی نیز استفاده از مدل مشخص Pro در هرمس را ثابت نمی‌کند.
 
 ## نصب
 
